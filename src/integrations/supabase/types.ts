@@ -22,6 +22,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estado?: string
@@ -52,7 +53,7 @@ export type Database = {
           grasas_g: number
           grasas_saturadas_g: number
           id: string
-          ingredientes: Json
+          ingredientes: NonNullable<Json>
           kcal_max: number | null
           kcal_min: number | null
           momento: string
@@ -63,6 +64,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           azucares_g?: number
           calorias?: number
@@ -76,7 +78,7 @@ export type Database = {
           grasas_g?: number
           grasas_saturadas_g?: number
           id?: string
-          ingredientes?: Json
+          ingredientes?: NonNullable<Json>
           kcal_max?: number | null
           kcal_min?: number | null
           momento: string
@@ -100,7 +102,7 @@ export type Database = {
           grasas_g?: number
           grasas_saturadas_g?: number
           id?: string
-          ingredientes?: Json
+          ingredientes?: NonNullable<Json>
           kcal_max?: number | null
           kcal_min?: number | null
           momento?: string
@@ -124,6 +126,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calorias_quemadas: number
           created_at?: string
@@ -158,13 +161,14 @@ export type Database = {
           grasas_g: number
           grasas_saturadas_g: number
           id: string
-          ingredientes: Json
+          ingredientes: NonNullable<Json>
           nombre: string
           proteinas_g: number
           sodio_mg: number
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           azucares_g?: number
           calorias?: number
@@ -176,7 +180,7 @@ export type Database = {
           grasas_g?: number
           grasas_saturadas_g?: number
           id?: string
-          ingredientes?: Json
+          ingredientes?: NonNullable<Json>
           nombre: string
           proteinas_g?: number
           sodio_mg?: number
@@ -194,7 +198,7 @@ export type Database = {
           grasas_g?: number
           grasas_saturadas_g?: number
           id?: string
-          ingredientes?: Json
+          ingredientes?: NonNullable<Json>
           nombre?: string
           proteinas_g?: number
           sodio_mg?: number
@@ -214,6 +218,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           calorias_quemadas: number
           clave: string
@@ -259,6 +264,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           azucares_g?: number | null
           calorias?: number
@@ -314,6 +320,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fecha: string
@@ -355,6 +362,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           azucares?: number | null
           base?: string
@@ -420,6 +428,7 @@ export type Database = {
           sumar_quemadas: boolean
           umbral_entreno_kcal: number
         }
+        ComputedFields: never
         Insert: {
           altura_cm?: number | null
           created_at?: string
