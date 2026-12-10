@@ -42,3 +42,10 @@ No se borran ni modifican datos. Sin cambios en la base: todo sale de comidas, e
 - UI: `estadisticas-tab.tsx` con `selected` (fecha), `onClick` en `Bar`/`Cell` más capa transparente de ancho completo por día (≥44 px de alto); nuevo componente `DetalleDiaSheet` (Drawer móvil / Dialog escritorio, mismo patrón que `IngredienteSheet`); `LabelList` con ícono de llama.
 - Token CSS `--flame` (claro y oscuro) en `src/styles.css`.
 - Tests (en `progreso.test.ts`): sin "Otros"/"Otras" duplicados y aviso >25 %; suma de quemadas por día; normalización de nombres; tipo de día de la hoja = `metasParaDia`; gramos de la hoja salen de las comidas aunque las kcal no coincidan; promedio por día de entrenamiento.
+
+## 7. Ajustes incorporados
+- **Criterio de día de entrenamiento:** la tarjeta "Calorías quemadas" (total y barras) y la dona "Quemadas por tipo" suman todas las kcal quemadas. "Días de entrenamiento", el promedio por día de entrenamiento y la llama/punto usan el mismo criterio que `metasParaDia` (modo y umbral); si el modo no es "por tipo de día", cuenta cualquier día con al menos un entrenamiento. La hoja muestra siempre los entrenamientos del día, aunque figure como Descanso por el umbral.
+- **Hoja de detalle:** día sin comidas ni entrenamientos (incluidos días futuros de la semana actual) muestra un estado vacío simple, sin ceros ni errores. Metas en gramos = metas efectivas de ese día.
+- **Estados:** la hoja se cierra al cambiar de período o de Semana/Mes. Dona de quemadas con total 0 → estado vacío. En vista mensual se usa un punto pequeño en lugar de la llama, dentro del gráfico y sin tapar etiquetas.
+- **Técnico:** `resumenQuemadas` recibe `modo` y `umbral` y decide los días de entrenamiento con `esDiaEntrenamiento`; `detalleDia` devuelve `vacio: true` cuando no hay comidas ni entrenamientos.
+- **Tests adicionales:** día de 100 kcal con umbral 200 suma al total, figura como Descanso y no cuenta como día de entrenamiento; día vacío en la hoja sin errores; dona con total 0; promedio por día de entrenamiento respetando el umbral.
