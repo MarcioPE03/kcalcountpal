@@ -424,7 +424,7 @@ export const entrenamientosRangoQuery = (desde: string, hasta: string) =>
   queryOptions({
     queryKey: ["entrenamientos-rango", desde, hasta],
     queryFn: async () => {
-      const { data, error } = await supabase.from("entrenamientos").select("fecha, calorias_quemadas").gte("fecha", desde).lte("fecha", hasta);
+      const { data, error } = await supabase.from("entrenamientos").select("id, fecha, nombre, duracion_min, calorias_quemadas").gte("fecha", desde).lte("fecha", hasta);
       if (error) throw error;
       return data ?? [];
     },

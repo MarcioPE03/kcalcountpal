@@ -467,16 +467,98 @@ export function caloriasPorCategoria(comidas: Pick<ComidaParaStats, "calorias" |
   return out;
 }
 
-/** Top N slices; the rest grouped as "Otras". */
+/**
+ * Top N slices ranked without "Otros"; everything else (including the original "Otros")
+ * is merged into a single "Otros" slice, so there is never a duplicated catch-all.
+ */
 export function topCategorias(m: Record<string, number>, n = 5): { nombre: string; kcal: number; pct: number }[] {
-  const total = Object.values(m).reduce((s, v) => s + v, 0);
+  const total = Object.values(m).reduce((s, v) => s + Math.max(0, v), 0);
   if (total <= 0) return [];
-  const orden = Object.entries(m).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const orden = Object.entries(m).filter(([k, v]) => v > 0 && k !== "Otros" && k !== "Otras").sort((a, b) => b[1] - a[1]);
   const top = orden.slice(0, n);
-  const resto = orden.slice(n).reduce((s, [, v]) => s + v, 0);
+  const otros = total - top.reduce((s, [, v]) => s + v, 0);
   const filas = top.map(([nombre, kcal]) => ({ nombre, kcal }));
-  if (resto > 0) filas.push({ nombre: "Otras", kcal: resto });
+  if (otros > 1e-9) filas.push({ nombre: "Otros", kcal: otros });
   return filas.map((f) => ({ ...f, pct: (f.kcal / total) * 100 }));
+}
+
+/** Share (0–100) of the original "Otros" category in the period. */
+export function pctOtrosOriginal(m: Record<string, number>): number {
+  const total = Object.values(m).reduce((s, v) => s + Math.max(0, v), 0);
+  return total > 0 ? ((m["Otros"] ?? 0) / total) * 100 : 0;
+}
+
+// ---------- Quemadas ----------
+
+type EntrenoStats = { fecha: string; nombre?: string | null; duracion_min?: number | null; calorias_quemadas: number | string };
+
+/** Lowercase, no accents, collapsed spaces. */
+export function normalizarNombreEntreno(s: string | null | undefined): string {
+  return (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** Burned kcal by normalized workout name (label = first spelling seen); top N + "Otros". */
+export function quemadasPorTipo(ents: EntrenoStats[], n = 5): { nombre: string; kcal: number; pct: number }[] {
+  const m = new Map<string, { nombre: string; kcal: number }>();
+  for (const e of ents) {
+    const k = Number(e.calorias_quemadas) || 0;
+    if (k <= 0) continue;
+    const clave = normalizarNombreEntreno(e.nombre) || "sin nombre";
+    const cur = m.get(clave) ?? { nombre: (e.nombre ?? "").trim().replace(/\s+/g, " ") || "Sin nombre", kcal: 0 };
+    cur.kcal += k;
+    m.set(clave, cur);
+  }
+  const total = [...m.values()].reduce((s, v) => s + v.kcal, 0);
+  if (total <= 0) return [];
+  const orden = [...m.values()].sort((a, b) => b.kcal - a.kcal);
+  const filas = orden.slice(0, n);
+  const resto = orden.slice(n).reduce((s, v) => s + v.kcal, 0);
+  if (resto > 0) filas.push({ nombre: "Otros", kcal: resto });
+  return filas.map((f) => ({ ...f, pct: (f.kcal / total) * 100 }));
+}
+
+/**
+ * Burned summary: totals include every workout; training days follow the same rule as
+ * metasParaDia in "por_tipo_dia" (threshold), otherwise any day with a workout counts.
+ */
+export function resumenQuemadas(dias: string[], ents: EntrenoStats[], modo: ModoEntreno, umbral: number) {
+  const q = quemadasPorFecha(ents);
+  const con = new Set(ents.map((e) => e.fecha));
+  const porDia = dias.map((f) => {
+    const kcal = q.get(f) ?? 0;
+    const hay = con.has(f);
+    const entreno = hay && (modo === "por_tipo_dia" ? esDiaEntrenamiento(modo, umbral, kcal, hay) : true);
+    return { f, kcal, entreno };
+  });
+  const total = porDia.reduce((s, d) => s + d.kcal, 0);
+  const dE = porDia.filter((d) => d.entreno);
+  const diasEntreno = dE.length;
+  const promedioEntreno = diasEntreno ? Math.round(dE.reduce((s, d) => s + d.kcal, 0) / diasEntreno) : 0;
+  return { porDia, total, diasEntreno, promedioEntreno };
+}
+
+type ComidaDetalle = { fecha: string; calorias: number | string; proteinas_g: number | string; carbohidratos_g: number | string; grasas_g: number | string };
+
+/** Data for the day sheet. Grams are summed from meals; type of day comes from metasParaDia. */
+export function detalleDia<T extends MetasBase, E extends EntrenoStats>(fecha: string, comidas: ComidaDetalle[], ents: E[], metas: T, modo: ModoEntreno, umbral: number) {
+  const cs = comidas.filter((c) => c.fecha === fecha);
+  const es = ents.filter((e) => e.fecha === fecha);
+  const quemadas = es.reduce((s, e) => s + (Number(e.calorias_quemadas) || 0), 0);
+  const { metasEfectivas, esDiaEntreno } = metasParaDia({ metas, modo, umbral, quemadasDelDia: quemadas, hayEntrenamiento: es.length > 0 });
+  const suma = (k: keyof ComidaDetalle) => cs.reduce((s, c) => s + (Number(c[k]) || 0), 0);
+  const p = suma("proteinas_g"), c = suma("carbohidratos_g"), g = suma("grasas_g");
+  const kMacros = p * 4 + c * 4 + g * 9;
+  const pctK = (v: number) => (kMacros > 0 ? (v / kMacros) * 100 : 0);
+  return {
+    vacio: cs.length === 0 && es.length === 0,
+    esDiaEntreno, consumidas: suma("calorias"), meta: Number(metasEfectivas.calorias), quemadas,
+    entrenamientos: es,
+    macros: [
+      { key: "proteinas" as const, g: p, pct: pctK(p * 4), meta: Number(metasEfectivas.proteinas_g) },
+      { key: "carbohidratos" as const, g: c, pct: pctK(c * 4), meta: Number(metasEfectivas.carbohidratos_g) },
+      { key: "grasas" as const, g, pct: pctK(g * 9), meta: Number(metasEfectivas.grasas_g) },
+    ],
+  };
 }
 
 // ---------- Estadísticas ----------

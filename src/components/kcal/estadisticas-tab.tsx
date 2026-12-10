@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, ChevronLeft, ChevronRight } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { Bar, ComposedChart, Cell, Line, Pie, PieChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { BarChart3, ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bar, ComposedChart, Cell, LabelList, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { DetalleDiaSheet } from "@/components/kcal/detalle-dia-sheet";
 import { Card } from "@/components/kcal/layout";
 import { comidaANutrientes, comidasRangoQuery, entrenamientosRangoQuery, metasQuery, perfilQuery } from "@/lib/data";
 import {
   MOMENTOS, caloriasPorCategoria, fechaLocal, fmt, fmtFechaNum, macrosEscalados, moverPeriodo,
-  limitesPorDia, modoValido, promedioDiario, quemadasPorFecha, rangoPeriodo, sumar, topCategorias, type Periodo,
+  limitesPorDia, modoValido, pctOtrosOriginal, promedioDiario, quemadasPorFecha, quemadasPorTipo, rangoPeriodo, resumenQuemadas, sumar, topCategorias, type Periodo,
 } from "@/lib/nutri";
 import { cn } from "@/lib/utils";
 
@@ -33,11 +34,23 @@ export function EstadisticasTab() {
   const limMin = Math.min(...limites);
   const comidas = q.data ?? [];
   const mensual = tipo === "mes";
+  const modo = modoValido(perfil.data?.modo_entrenamiento);
+  const umbral = perfil.data?.umbral_entreno_kcal ?? 0;
+  const entrenos = ents.data ?? [];
+  const resQ = resumenQuemadas(dias, entrenos, modo, umbral);
+  const porTipo = quemadasPorTipo(entrenos, 5);
+  const [sel, setSel] = useState<string | null>(null);
+  useEffect(() => { setSel(null); }, [tipo, desde]);
+  const onChartClick = (st: { activeTooltipIndex?: number } | null) => {
+    const i = st?.activeTooltipIndex;
+    if (i != null && dias[i]) setSel(dias[i]!);
+  };
+  const op = (f: string) => (sel && sel !== f ? 0.35 : 1);
 
   const porDia = dias.map((f, i) => {
     const t = sumar(comidas.filter((c) => c.fecha === f).map(comidaANutrientes));
     const m = macrosEscalados(t);
-    return { f, etiqueta: mensual ? String(i + 1) : fmtFechaNum(f).slice(0, 5), calorias: t.calorias, limite: limites[i], ...m };
+    return { f, etiqueta: mensual ? String(i + 1) : fmtFechaNum(f).slice(0, 5), calorias: t.calorias, limite: limites[i], quemadas: resQ.porDia[i]?.kcal ?? 0, entreno: resQ.porDia[i]?.entreno ?? false, ...m };
   });
   const prom = promedioDiario(comidas.map((c) => ({ fecha: c.fecha, calorias: Number(c.calorias) })));
   const totalKcal = comidas.reduce((s, c) => s + Number(c.calorias), 0);
@@ -47,7 +60,9 @@ export function EstadisticasTab() {
     kcal: comidas.filter((c) => c.momento === m.key).reduce((s, c) => s + Number(c.calorias), 0),
   })).filter((x) => x.kcal > 0).map((x) => ({ ...x, pct: totalKcal ? (x.kcal / totalKcal) * 100 : 0 }));
 
-  const cats = topCategorias(caloriasPorCategoria(comidas.map((c) => ({ calorias: Number(c.calorias), ingredientes: c.ingredientes }))), 5);
+  const catMap = caloriasPorCategoria(comidas.map((c) => ({ calorias: Number(c.calorias), ingredientes: c.ingredientes })));
+  const cats = topCategorias(catMap, 5);
+  const muchosOtros = pctOtrosOriginal(catMap) > 25;
 
   const macroTot = porDia.reduce((s, d) => ({ p: s.p + d.proteinas, c: s.c + d.carbohidratos, g: s.g + d.grasas }), { p: 0, c: 0, g: 0 });
   const macroSum = macroTot.p + macroTot.c + macroTot.g;
@@ -58,7 +73,7 @@ export function EstadisticasTab() {
     ? `${MESES[Number(desde.slice(5, 7)) - 1]} ${desde.slice(0, 4)}`
     : `${fmtFechaNum(desde).slice(0, 5)} – ${fmtFechaNum(hasta)}`;
   const ticksMes = mensual ? porDia.filter((_, i) => i === 0 || (i + 1) % 5 === 0).map((d) => d.etiqueta) : undefined;
-  const vacio = !q.isLoading && comidas.length === 0;
+  const vacio = !q.isLoading && !ents.isLoading && comidas.length === 0 && entrenos.length === 0;
 
   return (
     <div className="space-y-4">
@@ -93,16 +108,50 @@ export function EstadisticasTab() {
             <Titulo t="Ingesta de calorías" sub={limMin === limite ? `Límite ${fmt(limite)} kcal` : `Límite ${fmt(limMin)}–${fmt(limite)} kcal según el día`} />
             <div className="mt-4 h-52">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={porDia} margin={{ left: -16, right: 4, top: 8 }}>
+                <ComposedChart data={porDia} margin={{ left: -16, right: 4, top: 16 }} onClick={onChartClick} className="cursor-pointer">
                   <XAxis dataKey="etiqueta" {...(ticksMes ? { ticks: ticksMes } : {})} interval={0} tickLine={false} axisLine={false} tick={tick} />
+                  <Tooltip content={() => null} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
                   <YAxis domain={[0, (max: number) => Math.ceil(Math.max(max, limite * 1.1) / 100) * 100]} tickLine={false} axisLine={false} tick={tick} tickFormatter={(n: number) => fmt(n)} />
                   <Bar dataKey="calorias" radius={[6, 6, 6, 6]} animationDuration={900}>
-                    {porDia.map((d) => <Cell key={d.f} fill="var(--primary)" />)}
+                    {porDia.map((d) => <Cell key={d.f} fill="var(--primary)" fillOpacity={op(d.f)} />)}
+                    <LabelList dataKey="entreno" content={(p) => <MarcaEntreno {...(p as MarcaProps)} mensual={mensual} />} />
                   </Bar>
                   <Line dataKey="limite" type="step" stroke="var(--accent)" strokeDasharray="4 4" dot={false} activeDot={false} isAnimationActive={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
+          </Card>
+
+          <Card>
+            <Titulo t="Calorías quemadas" />
+            {resQ.total <= 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">Todavía no registraste entrenamientos en este período.</p>
+            ) : (
+              <>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <Dato v={`${fmt(resQ.total)}`} l="kcal quemadas" />
+                  <Dato v={String(resQ.diasEntreno)} l={resQ.diasEntreno === 1 ? "día de entreno" : "días de entreno"} />
+                  <Dato v={resQ.diasEntreno ? fmt(resQ.promedioEntreno) : "—"} l="kcal por día de entreno" />
+                </div>
+                <div className="mt-4 h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={porDia} margin={{ left: -16, right: 4, top: 8 }} onClick={onChartClick} className="cursor-pointer">
+                      <XAxis dataKey="etiqueta" {...(ticksMes ? { ticks: ticksMes } : {})} interval={0} tickLine={false} axisLine={false} tick={tick} />
+                      <YAxis tickLine={false} axisLine={false} tick={tick} tickFormatter={(n: number) => fmt(n)} />
+                      <Tooltip content={() => null} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
+                      <Bar dataKey="quemadas" radius={[6, 6, 6, 6]} animationDuration={900}>
+                        {porDia.map((d) => <Cell key={d.f} fill="var(--flame)" fillOpacity={op(d.f)} />)}
+                      </Bar>
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </>
+            )}
+          </Card>
+
+          <Card>
+            <Titulo t="Quemadas por tipo" />
+            <Dona datos={porTipo.map((c, i) => ({ ...c, color: CAT_COLORS[i % CAT_COLORS.length]! }))} vacio="Sin entrenamientos en este período." />
           </Card>
 
           <Card>
@@ -113,18 +162,26 @@ export function EstadisticasTab() {
           <Card>
             <Titulo t="Calorías por categoría" />
             <Dona datos={cats.map((c, i) => ({ ...c, color: CAT_COLORS[i % CAT_COLORS.length]! }))} />
+            {muchosOtros && <p className="mt-3 text-xs text-muted-foreground">Muchas comidas no tienen categoría; podés asignarla editando el ingrediente.</p>}
           </Card>
 
           <Card>
             <Titulo t="Ingesta nutricional" sub="kcal por macro" />
             <div className="mt-4 h-52">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={porDia} margin={{ left: -16, right: 4, top: 8 }}>
+                <ComposedChart data={porDia} margin={{ left: -16, right: 4, top: 8 }} onClick={onChartClick} className="cursor-pointer">
                   <XAxis dataKey="etiqueta" {...(ticksMes ? { ticks: ticksMes } : {})} interval={0} tickLine={false} axisLine={false} tick={tick} />
                   <YAxis tickLine={false} axisLine={false} tick={tick} tickFormatter={(n: number) => fmt(n)} />
-                  <Bar dataKey="carbohidratos" stackId="m" fill="var(--carbs)" animationDuration={900} />
-                  <Bar dataKey="proteinas" stackId="m" fill="var(--protein)" animationDuration={900} />
-                  <Bar dataKey="grasas" stackId="m" fill="var(--fat)" radius={[6, 6, 0, 0]} animationDuration={900} />
+                  <Tooltip content={() => null} cursor={{ fill: "var(--muted)", opacity: 0.6 }} />
+                  <Bar dataKey="carbohidratos" stackId="m" fill="var(--carbs)" animationDuration={900}>
+                    {porDia.map((d) => <Cell key={d.f} fillOpacity={op(d.f)} />)}
+                  </Bar>
+                  <Bar dataKey="proteinas" stackId="m" fill="var(--protein)" animationDuration={900}>
+                    {porDia.map((d) => <Cell key={d.f} fillOpacity={op(d.f)} />)}
+                  </Bar>
+                  <Bar dataKey="grasas" stackId="m" fill="var(--fat)" radius={[6, 6, 0, 0]} animationDuration={900}>
+                    {porDia.map((d) => <Cell key={d.f} fillOpacity={op(d.f)} />)}
+                  </Bar>
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -136,6 +193,31 @@ export function EstadisticasTab() {
           </Card>
         </>
       )}
+      {metas.data && (
+        <DetalleDiaSheet
+          fecha={sel} onClose={() => setSel(null)} comidas={comidas} entrenamientos={entrenos}
+          metas={metas.data} modo={modo} umbral={umbral}
+          promedioEntreno={resQ.diasEntreno >= 3 ? resQ.promedioEntreno : null}
+        />
+      )}
+    </div>
+  );
+}
+
+type MarcaProps = { x?: number; y?: number; width?: number; value?: unknown; mensual: boolean };
+function MarcaEntreno({ x = 0, y = 0, width = 0, value, mensual }: MarcaProps) {
+  if (!value) return null;
+  const cx = x + width / 2;
+  const top = Math.max(y - 8, 4);
+  if (mensual) return <circle cx={cx} cy={top} r={2.5} fill="var(--flame)" />;
+  return <Flame x={cx - 6} y={Math.max(y - 15, 0)} width={12} height={12} color="var(--flame)" fill="var(--flame)" />;
+}
+
+function Dato({ v, l }: { v: string; l: string }) {
+  return (
+    <div className="rounded-2xl bg-muted/60 px-2 py-2">
+      <p className="font-display text-lg font-extrabold tabular">{v}</p>
+      <p className="text-[11px] leading-tight text-muted-foreground">{l}</p>
     </div>
   );
 }
@@ -164,8 +246,8 @@ function Leyenda({ items }: { items: { nombre: string; color: string; pct: numbe
   );
 }
 
-function Dona({ datos }: { datos: { nombre: string; kcal: number; pct: number; color: string }[] }) {
-  if (!datos.length) return <p className="py-6 text-center text-sm text-muted-foreground">Sin datos suficientes.</p>;
+function Dona({ datos, vacio = "Sin datos suficientes." }: { datos: { nombre: string; kcal: number; pct: number; color: string }[]; vacio?: string }) {
+  if (!datos.length) return <p className="py-6 text-center text-sm text-muted-foreground">{vacio}</p>;
   return (
     <div className="mt-2 flex flex-col items-center gap-2 sm:flex-row">
       <div className="h-40 w-40 shrink-0">

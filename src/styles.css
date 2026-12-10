@@ -85,6 +85,7 @@
   --cat-4: oklch(0.62 0.1 190);
   --cat-5: oklch(0.68 0.13 330);
   --cat-6: oklch(0.6 0.08 60);
+  --flame: oklch(0.68 0.18 45);
   --track: oklch(0.93 0.012 130);
   --shadow-soft: 0 6px 24px -12px oklch(0.4 0.05 155 / 0.25);
   --shadow-fab: 0 10px 24px -8px oklch(0.56 0.1 155 / 0.55);
@@ -137,6 +138,7 @@
   --cat-4: oklch(0.74 0.1 190);
   --cat-5: oklch(0.76 0.12 330);
   --cat-6: oklch(0.74 0.07 60);
+  --flame: oklch(0.76 0.16 50);
   --track: oklch(0.38 0.02 165);
   --shadow-soft: 0 6px 24px -12px oklch(0 0 0 / 0.45);
   --shadow-fab: 0 10px 24px -8px oklch(0.7 0.11 155 / 0.4);

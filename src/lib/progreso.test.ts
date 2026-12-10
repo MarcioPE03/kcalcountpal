@@ -27,9 +27,9 @@ describe("categorías", () => {
     expect(m.Otros).toBe(150);
     expect(Object.values(m).reduce((s, v) => s + v, 0)).toBeCloseTo(750);
   });
-  it("agrupa el resto en Otras", () => {
+  it("agrupa el resto en un único Otros", () => {
     const t = topCategorias({ a: 50, b: 20, c: 10, d: 10, e: 5, f: 3, g: 2 }, 5);
-    expect(t.map((x) => x.nombre)).toEqual(["a", "b", "c", "d", "e", "Otras"]);
+    expect(t.map((x) => x.nombre)).toEqual(["a", "b", "c", "d", "e", "Otros"]);
     expect(t[5]!.kcal).toBe(5);
   });
 });
