@@ -809,3 +809,29 @@ export function metasSugeridasFila(p: DatosPerfil) {
   const s = metasSugeridas(p);
   return filaMacros(s.calorias, pctDesdeGramos(s));
 }
+
+// ---------- Otros nutrientes (promedios) ----------
+
+type ComidaOtros = { fecha: string; fibra_g?: number | string | null; azucares_g?: number | string | null; grasas_saturadas_g?: number | string | null; sodio_mg?: number | string | null; proteinas_g?: number | string | null };
+const OTROS_KEYS = ["fibra_g", "azucares_g", "grasas_saturadas_g", "sodio_mg"] as const;
+
+/** Daily averages over days that have at least one meal (missing values count as 0). */
+export function promediosNutrientes(dias: string[], comidas: ComidaOtros[]) {
+  const set = new Set(dias);
+  const conComida = [...new Set(comidas.filter((c) => set.has(c.fecha)).map((c) => c.fecha))];
+  const n = conComida.length;
+  const valores = Object.fromEntries(OTROS_KEYS.map((k) => [k, n ? comidas.filter((c) => set.has(c.fecha)).reduce((s, c) => s + (Number(c[k]) || 0), 0) / n : 0])) as Record<(typeof OTROS_KEYS)[number], number>;
+  return { dias: n, fechas: conComida, valores };
+}
+
+/** Weekly protein: average grams over days with meals ÷ average goal of those same days. */
+export function proteinaSemanal(dias: string[], comidas: ComidaOtros[], metasProteina: number[]): { gramos: number; pct: number } | null {
+  const idx = new Map(dias.map((d, i) => [d, i]));
+  const porDia = new Map<string, number>();
+  for (const c of comidas) if (idx.has(c.fecha)) porDia.set(c.fecha, (porDia.get(c.fecha) ?? 0) + (Number(c.proteinas_g) || 0));
+  if (!porDia.size) return null;
+  const fechas = [...porDia.keys()];
+  const g = fechas.reduce((s, f) => s + porDia.get(f)!, 0) / fechas.length;
+  const m = fechas.reduce((s, f) => s + (metasProteina[idx.get(f)!] ?? 0), 0) / fechas.length;
+  return { gramos: Math.round(g), pct: m > 0 ? Math.round((g / m) * 100) : 0 };
+}

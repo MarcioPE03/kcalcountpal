@@ -418,6 +418,7 @@ export type Database = {
           limite_analisis_diario: number
           limite_categorias_diario: number
           modo_entrenamiento: string
+          mostrar_consejos: boolean
           nivel_actividad: string | null
           nombre: string | null
           objetivo: string | null
@@ -437,6 +438,7 @@ export type Database = {
           limite_analisis_diario?: number
           limite_categorias_diario?: number
           modo_entrenamiento?: string
+          mostrar_consejos?: boolean
           nivel_actividad?: string | null
           nombre?: string | null
           objetivo?: string | null
@@ -455,6 +457,7 @@ export type Database = {
           limite_analisis_diario?: number
           limite_categorias_diario?: number
           modo_entrenamiento?: string
+          mostrar_consejos?: boolean
           nivel_actividad?: string | null
           nombre?: string | null
           objetivo?: string | null
