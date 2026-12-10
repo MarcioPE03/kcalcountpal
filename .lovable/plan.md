@@ -39,3 +39,14 @@ No se borran datos ni se modifican metas existentes. Único cambio en la base: u
 - Migración aditiva: `profiles.mostrar_consejos boolean not null default true`.
 - Estadísticas: `promediosNutrientes(dias, comidas, metasPorDia)` puro en `nutri.ts`.
 - Tests: referencias con 1.500 kcal (saturadas 17 g, azúcares 38 g) y 1.700 kcal (19 g, 43 g); fibra mínimo y el resto máximo; `filaReferencias` solo contiene las 4 columnas; cada regla de consejos justo antes y después de 16:00 y 19:00; sin consejos sin comidas; descartado oculta hasta el día siguiente; promedio solo de días con comidas.
+
+## 5. Ajustes incorporados
+- **Significado del 0:** en Otros límites, 0 o vacío = usar la referencia general; el texto pasa a "0 = usar la referencia general".
+- **Datos faltantes:** nota fija en "Otros nutrientes" y en el detalle del día: "Las comidas sin dato de fibra, azúcares, saturadas o sodio cuentan como 0, así que estos valores pueden quedar por debajo de lo real." El consejo de fibra requiere al menos 3 comidas ese día y dice "Según lo que registraste, llevás X g de fibra; la referencia mínima es Y g."
+- **Azúcares:** etiqueta "Referencia orientativa" con la aclaración de azúcares libres vs totales; sin texto de exceso ni consejos. Solo con meta propia: "Por encima de tu meta". Sodio y saturadas mantienen el texto neutro de exceso.
+- **Botón "Usar referencias como mis metas":** si alguno de los 4 límites tiene valor propio, confirmación "Esto reemplaza tus límites actuales". Texto debajo: "Se calculan con tu meta de descanso y quedan fijos: no cambian si modificás las calorías." Guarda solo las 4 columnas.
+- **Descartar:** oculta todas las tarjetas de consejos hasta el día siguiente. El mensaje positivo queda hasta descartarlo. Almacenamiento del navegador dentro de try/catch; si falla, Hoy sigue funcionando.
+- **Sugerencias de proteína:** mínimo 10 g de proteína cada una; se excluyen comidas ya registradas hoy (por `claveComida`); se calculan solo cuando se cumple la regla de las 16:00, reutilizando las consultas de Favoritos y Recientes. Al tocar una, se abre Mis comidas con esa comida seleccionada y la fecha de hoy.
+- **Colores:** las barras de "Otros nutrientes" usan una paleta propia, distinta de macros y de quemadas.
+- **Detalles:** en la línea semanal, Y % = promedio de gramos ÷ promedio de metas de los mismos días. Verificar que el trigger `protect_limite` no bloquee `profiles.mostrar_consejos`.
+- **Tests adicionales:** límite 0 usa la referencia y uno propio la reemplaza; azúcares sin texto de exceso con referencia; consejo de fibra no salta con menos de 3 comidas; el botón pide confirmación con límites propios; descartar oculta todos los consejos hasta el día siguiente; sugerencias con < 10 g o ya registradas hoy quedan excluidas; falla del almacenamiento no rompe Hoy.
