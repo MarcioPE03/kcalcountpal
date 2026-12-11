@@ -6,12 +6,15 @@ import { toast } from "sonner";
 import { Card, Page, PageHeader } from "@/components/kcal/layout";
 import { NumberInput } from "@/components/kcal/editors";
 import { MisProductos } from "@/components/kcal/mis-productos";
+import { filaReferencias, requiereConfirmarReferencias, TEXTO_REFERENCIAS } from "@/lib/referencias";
+import { Switch } from "@/components/ui/switch";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { MACRO_BG, MACRO_LABEL, MacroRing } from "@/components/kcal/macro-ring";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { guardarModoEntreno, guardarOtrosLimites, invalidarDia, metasQuery, perfilQuery, type Metas } from "@/lib/data";
+import { guardarMostrarConsejos, guardarModoEntreno, guardarOtrosLimites, invalidarDia, metasQuery, perfilQuery, type Metas } from "@/lib/data";
 import { CAMPOS_OTROS_LIMITES, MACRO_KEYS, fmt, formatPct, gramosDesdePct, metasEntreno, modoValido, pctDeMetas, type ModoEntreno, type TipoMetas } from "@/lib/nutri";
 import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
 import { cn } from "@/lib/utils";
@@ -23,6 +26,8 @@ export const Route = createFileRoute("/_authenticated/perfil/")({
       { name: "description", content: "Configurá tu límite de calorías y objetivos de macros." },
       { property: "og:title", content: "Perfil y metas — KcalCountPal" },
       { property: "og:description", content: "Configurá tu límite de calorías y objetivos de macros." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Perfil,
@@ -62,6 +67,25 @@ function Perfil() {
       setV(o);
     }
   }, [metas.data]);
+
+  const [confirmarRefs, setConfirmarRefs] = useState(false);
+  const [guardandoConsejos, setGuardandoConsejos] = useState(false);
+  async function usarReferencias() {
+    if (!metas.data) return;
+    setGuardando(true);
+    try {
+      await guardarOtrosLimites(filaReferencias(Number(metas.data.calorias)));
+      await qc.invalidateQueries({ queryKey: ["metas"] });
+      toast.success("Referencias guardadas como tus metas");
+    } catch { toast.error("No se pudieron guardar las referencias."); }
+    finally { setGuardando(false); }
+  }
+  async function cambiarConsejos(activo: boolean) {
+    setGuardandoConsejos(true);
+    try { await guardarMostrarConsejos(activo); await qc.invalidateQueries({ queryKey: ["perfil"] }); }
+    catch { toast.error("No se pudo guardar la preferencia."); }
+    finally { setGuardandoConsejos(false); }
+  }
 
   async function guardar() {
     setGuardando(true);
@@ -123,7 +147,7 @@ function Perfil() {
             <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-3 px-5 pb-5">
-            <p className="text-xs text-muted-foreground">Dejá en 0 para no usar.</p>
+            <p className="text-xs text-muted-foreground">0 = usar la referencia general.</p>
             {CAMPOS.map((c) => (
               <div key={c.k} className="flex items-center justify-between gap-3">
                 <Label className="flex-1">{c.label}</Label>
@@ -134,10 +158,20 @@ function Perfil() {
             <Button className="mt-2 w-full rounded-full" onClick={guardar} disabled={guardando || !metas.data}>
               {guardando && <Loader2 className="size-4 animate-spin" />} Guardar límites
             </Button>
+            <Button variant="outline" className="w-full rounded-full" disabled={guardando || !metas.data} onClick={() => (requiereConfirmarReferencias(v) || requiereConfirmarReferencias(metas.data ?? {})) ? setConfirmarRefs(true) : void usarReferencias()}>Usar referencias como mis metas</Button>
+            <p className="text-xs text-muted-foreground">Se calculan con tu meta de descanso y quedan fijos: no cambian si modificás las calorías.</p>
+            <p className="text-xs text-muted-foreground">{TEXTO_REFERENCIAS}</p>
           </CollapsibleContent>
         </Card>
       </Collapsible>
 
+      <AlertDialog open={confirmarRefs} onOpenChange={setConfirmarRefs}>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Esto reemplaza tus límites actuales</AlertDialogTitle><AlertDialogDescription>Se reemplazan solo fibra, azúcares, grasas saturadas y sodio. Tus calorías y macros no cambian.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => void usarReferencias()}>Usar referencias</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      </AlertDialog>
+      <Card className="mt-3 flex items-center justify-between gap-3">
+        <div><Label htmlFor="mostrar-consejos">Mostrar consejos</Label><p className="mt-1 text-xs text-muted-foreground">Sugerencias discretas en Hoy, según lo que registraste.</p></div>
+        <Switch id="mostrar-consejos" checked={perfil.data?.mostrar_consejos ?? true} disabled={!perfil.data || guardandoConsejos} onCheckedChange={cambiarConsejos} />
+      </Card>
       <h2 className="mb-2 mt-6 px-1 text-sm font-semibold text-muted-foreground">Entrenamientos</h2>
       <Card className="space-y-2 p-2"><div role="radiogroup" aria-label="Modo de entrenamiento" className="space-y-2">
         {MODOS.map((o) => {

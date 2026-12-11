@@ -2,12 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { BarChart3, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bar, ComposedChart, Cell, LabelList, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { OtrosNutrientes } from "@/components/kcal/otros-nutrientes";
 import { DetalleDiaSheet } from "@/components/kcal/detalle-dia-sheet";
 import { Card } from "@/components/kcal/layout";
 import { comidaANutrientes, comidasRangoQuery, entrenamientosRangoQuery, metasQuery, perfilQuery } from "@/lib/data";
 import {
   MOMENTOS, caloriasPorCategoria, fechaLocal, fmt, fmtFechaNum, macrosEscalados, moverPeriodo,
-  limitesPorDia, modoValido, pctOtrosOriginal, promedioDiario, quemadasPorFecha, quemadasPorTipo, rangoPeriodo, resumenQuemadas, sumar, topCategorias, type Periodo,
+  limitesPorDia, metasParaDia, modoValido, pctOtrosOriginal, promedioDiario, quemadasPorFecha, quemadasPorTipo, rangoPeriodo, resumenQuemadas, sumar, topCategorias, type Periodo,
 } from "@/lib/nutri";
 import { cn } from "@/lib/utils";
 
@@ -193,6 +194,7 @@ export function EstadisticasTab() {
           </Card>
         </>
       )}
+      {metas.data && <OtrosNutrientes dias={dias} comidas={comidas} metas={metas.data} kcalDias={limites} proteinaDias={dias.map((f) => Number(metasParaDia({ metas: metas.data!, modo, umbral, quemadasDelDia: entrenos.filter((e) => e.fecha === f).reduce((a, e) => a + Number(e.calorias_quemadas), 0), hayEntrenamiento: entrenos.some((e) => e.fecha === f) }).metasEfectivas.proteinas_g))} semanal={!mensual} />}
       {metas.data && (
         <DetalleDiaSheet
           fecha={sel} onClose={() => setSel(null)} comidas={comidas} entrenamientos={entrenos}

@@ -46,3 +46,9 @@ export function filaReferencias(kcal: number): Record<ClaveRef, number> {
 export function requiereConfirmarReferencias(metas: Partial<Record<ClaveRef, number | string | null>>): boolean {
   return CLAVES_REF.some((k) => (Number(metas[k]) || 0) > 0);
 }
+
+/** Average limits of exactly the registered days, each with its effective kcal goal. */
+export function limitePromedio(clave: ClaveRef, metaPropia: number | string | null | undefined, kcalDias: number[]): Limite {
+  const base = limiteNutriente(clave, metaPropia, kcalDias[0] ?? 0);
+  return { ...base, valor: kcalDias.length ? kcalDias.reduce((s, k) => s + limiteNutriente(clave, metaPropia, k).valor, 0) / kcalDias.length : base.valor };
+}

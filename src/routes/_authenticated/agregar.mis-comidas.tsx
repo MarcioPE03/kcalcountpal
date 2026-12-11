@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CopyPlus, Heart, Loader2, MoreVertical, PenLine, Plus, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Card, Page, PageHeader } from "@/components/kcal/layout";
@@ -36,6 +36,7 @@ const search = z.object({
   momento: z.string().optional(),
   fecha: z.string().optional(),
   nombre: z.string().optional(),
+  seleccionar: z.string().optional(),
   codigo: z.string().regex(/^\d{8,13}$/).optional(),
 });
 
@@ -47,6 +48,8 @@ export const Route = createFileRoute("/_authenticated/agregar/mis-comidas")({
       { name: "description", content: "Volvé a registrar tus comidas recientes y favoritas sin usar IA." },
       { property: "og:title", content: "Mis comidas — KcalCountPal" },
       { property: "og:description", content: "Volvé a registrar tus comidas recientes y favoritas sin usar IA." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: MisComidas,
@@ -73,6 +76,15 @@ function MisComidas() {
   const [sel, setSel] = useState<Map<string, Sel>>(new Map());
   const [confirmar, setConfirmar] = useState(false);
   const [momento, setMomento] = useState<Momento>(momento0);
+
+  const preseleccionada = useRef<string | null>(null);
+  useEffect(() => {
+    if (!s.seleccionar || preseleccionada.current === s.seleccionar) return;
+    const item = tab === "favoritos" ? favoritos.data?.find((f) => f.clave === s.seleccionar) : recientes.data?.find((f) => claveComida(f.nombre, f.calorias) === s.seleccionar);
+    if (!item) return;
+    preseleccionada.current = s.seleccionar;
+    setSel((prev) => new Map(prev).set(s.seleccionar!, { clave: s.seleccionar!, item, factor: 1, texto: "1" }));
+  }, [s.seleccionar, tab, favoritos.data, recientes.data]);
 
   function toggle(clave: string, item: ItemComida) {
     setSel((prev) => {

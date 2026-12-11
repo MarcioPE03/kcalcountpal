@@ -25,3 +25,6 @@
 - Macro goals are written only via `guardarMetasMacros` (kcal + grams + one-decimal percentages from pure `filaMacros`); optional limits only via `guardarOtrosLimites`. Grams stay the source the rest of the app reads; percentage math lives in `nutri.ts`.
 - Training mode lives in `profiles.modo_entrenamiento` (`sumar_quemadas` is deprecated); effective per-day goals come only from pure `metasParaDia`/`limitesPorDia` in `nutri.ts` (UI via `useMetasDia`), and goal writes go through `guardarMetasTipos`/`filaMetasTipo` per type so rest/training columns never overwrite each other or optional limits.
 - Stats aggregations (burned summary, workout types, single "Otros" slice, day sheet via `detalleDia`) are pure in `nutri.ts`; training-day counts reuse `esDiaEntrenamiento` so stats match goals.
+
+- Nutrient references and average limits live in pure `referencias.ts`; tips and dismissal safety live in pure `consejos.ts`. All displays reuse these rules so optional zero limits consistently mean general references.
+- Tips preference is saved on the signed-in profile; only daily tip dismissal uses ephemeral browser storage. Suggested meals navigate by `claveComida` and preselect without registering automatically.

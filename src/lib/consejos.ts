@@ -56,7 +56,7 @@ export function consejosDia(x: {
 /** Storage key for "tips dismissed today". */
 export const claveDescarte = (userId: string, fecha: string) => `kcp:consejos-descartados:${userId}:${fecha}`;
 
-type Store = Pick<Storage, "getItem" | "setItem">;
+type Store = { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void };
 /** Reads dismissal safely; a broken storage never breaks Hoy. */
 export function leerDescarte(store: Store | undefined | null, userId: string, fecha: string): boolean {
   try { return store?.getItem(claveDescarte(userId, fecha)) === "1"; } catch { return false; }

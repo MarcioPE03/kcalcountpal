@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoNutriente, filaReferencias, limiteNutriente, referencias, requiereConfirmarReferencias } from "./referencias";
+import { estadoNutriente, filaReferencias, limiteNutriente, limitePromedio, referencias, requiereConfirmarReferencias } from "./referencias";
 import { consejosDia, guardarDescarte, leerDescarte, sugerenciasProteina, type Candidato } from "./consejos";
 import { promediosNutrientes, proteinaSemanal } from "./nutri";
 
@@ -91,5 +91,21 @@ describe("promedios", () => {
     expect(p.valores.sodio_mg).toBe(2000);
     const s = proteinaSemanal(["d1", "d2", "d3"], comidas, [100, 200, 150]);
     expect(s).toEqual({ gramos: 75, pct: 60 });
+  });
+});
+
+
+describe("límites promedio por tipo de día", () => {
+  it("promedia referencias de descanso y entrenamiento solo de días registrados", () => {
+    expect(limitePromedio("grasas_saturadas_g", 0, [1500, 1700])).toEqual({ valor: 18, tipo: "max", esReferencia: true });
+    expect(limitePromedio("azucares_g", null, [1500, 1700]).valor).toBe(40.5);
+  });
+  it("un límite propio queda fijo aunque cambien las calorías efectivas", () => {
+    expect(limitePromedio("grasas_saturadas_g", 15, [1500, 2500])).toEqual({ valor: 15, tipo: "max", esReferencia: false });
+  });
+  it("un período vacío no divide por cero", () => {
+    expect(limitePromedio("fibra_g", 0, []).valor).toBe(25);
+    expect(promediosNutrientes(["d1"], []).dias).toBe(0);
+    expect(proteinaSemanal(["d1"], [], [120])).toBeNull();
   });
 });

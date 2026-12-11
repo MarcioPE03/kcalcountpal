@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS mostrar_consejos boolean NOT NULL DEFAULT true;

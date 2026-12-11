@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { EntrenamientoDialog, EntrenamientosSheet, WorkoutRow } from "@/components/kcal/entrenamientos";
 import { Card, FabAgregar, Page } from "@/components/kcal/layout";
 import { CalorieRing, MacroColumna } from "@/components/kcal/progress";
+import { ConsejoHoy } from "@/components/kcal/consejo-hoy";
 import { SelectorFecha } from "@/components/kcal/selector-fecha";
 import { Flame, Utensils } from "lucide-react";
 import { MealRow } from "@/components/kcal/meal";
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/_authenticated/")({
       { name: "description", content: "Tus calorías y macros del día, de un vistazo." },
       { property: "og:title", content: "Hoy — KcalCountPal" },
       { property: "og:description", content: "Tus calorías y macros del día, de un vistazo." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Hoy,
@@ -115,6 +118,7 @@ function Hoy() {
         </Link>
       </Card>
 
+      {fecha === hoy && perfil.data?.mostrar_consejos && m && balance && !!comidas.data?.length && <ConsejoHoy key={`${perfil.data.id}:${fecha}`} userId={perfil.data.id} fecha={fecha} comidas={comidas.data} totales={t} metas={m} restantes={balance.restante} />}
       <Card className="mt-5 px-4 py-3.5">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">{tituloLista(fecha, hoy)}</h2>

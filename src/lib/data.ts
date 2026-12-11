@@ -442,3 +442,10 @@ export function invalidarMetas(qc: import("@tanstack/react-query").QueryClient) 
   // Goals feed Hoy, day detail and Progreso: refresh everything.
   return qc.invalidateQueries();
 }
+
+/** Saves only the signed-in person's tips preference. */
+export async function guardarMostrarConsejos(mostrar_consejos: boolean) {
+  const id = await uid();
+  const { error } = await supabase.from("profiles").update({ mostrar_consejos }).eq("id", id);
+  if (error) throw error;
+}

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Page, PageHeader } from "@/components/kcal/layout";
+import { ReferenciaBar } from "@/components/kcal/referencia-bar";
+import { CLAVES_REF, limiteNutriente, TEXTO_AZUCARES, TEXTO_FALTANTES, TEXTO_REFERENCIAS } from "@/lib/referencias";
 import { MacroBar } from "@/components/kcal/progress";
 import { comidasDiaQuery, entrenamientosDiaQuery, totalDia, totalQuemadas } from "@/lib/data";
 import { useMetasDia } from "@/lib/use-metas-dia";
@@ -15,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/dia/$fecha")({
       { name: "description", content: "Todos los nutrientes del día con su progreso." },
       { property: "og:title", content: "Nutrientes del día — KcalCountPal" },
       { property: "og:description", content: "Todos los nutrientes del día con su progreso." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Dia,
@@ -49,10 +53,12 @@ function Dia() {
       <p className="-mt-3 mb-4 text-sm capitalize text-muted-foreground">{fmtFechaCorta(fecha)} · {comidas.data?.length ?? 0} comidas</p>
       {md.esDiaEntreno && <p className="-mt-2 mb-3 inline-block rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary">Día de entrenamiento</p>}
       <Card className="space-y-5">
-        {NUTRIENTES.map((k) => (
+        {NUTRIENTES.filter((k) => ["calorias", "proteinas", "carbohidratos", "grasas"].includes(k)).map((k) => (
           <MacroBar key={k} label={NUTRIENTE_LABEL[k]} valor={t[k]} meta={meta[k]} unidad={NUTRIENTE_UNIDAD[k]} color={COLOR[k]} />
         ))}
+        {m && CLAVES_REF.map((k) => <ReferenciaBar key={k} clave={k} valor={Number(t[k === "sodio_mg" ? k : k === "fibra_g" ? "fibra" : k === "azucares_g" ? "azucares" : "grasas_saturadas"])} limite={limiteNutriente(k, m[k], Number(m.calorias))} />)}
       </Card>
+      <div className="mt-4 space-y-2 px-1 text-xs text-muted-foreground"><p>{TEXTO_REFERENCIAS}</p><p>{TEXTO_AZUCARES}</p><p>{TEXTO_FALTANTES}</p></div>
       {entrenamientos.data?.length ? (
         <Card className="mt-4 px-4 py-3">
           <div className="flex items-center justify-between">

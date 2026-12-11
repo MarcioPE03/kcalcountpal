@@ -46,3 +46,11 @@
 - [x] Tarjeta resumen con mini anillo y "Otros límites (opcional)"
 - [x] Pantalla Ajustar calorías y macros (sliders en pareja, gramos editables, atajos, aviso de salida)
 - [x] Porcentajes con un decimal guardados junto a los gramos; onboarding también
+
+## Referencias de nutrientes y consejos
+- [x] Preferencia Mostrar consejos y reglas puras existentes
+- [ ] Referencias y notas en detalle del día
+- [ ] Perfil: usar referencias con confirmación y Mostrar consejos
+- [ ] Estadísticas: Otros nutrientes y proteína semanal
+- [ ] Hoy: consejos, descarte y sugerencias preseleccionadas
+- [ ] Pruebas automáticas y recorrido en teléfono
