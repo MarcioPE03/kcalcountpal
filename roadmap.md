@@ -49,8 +49,8 @@
 
 ## Referencias de nutrientes y consejos
 - [x] Preferencia Mostrar consejos y reglas puras existentes
-- [ ] Referencias y notas en detalle del día
-- [ ] Perfil: usar referencias con confirmación y Mostrar consejos
-- [ ] Estadísticas: Otros nutrientes y proteína semanal
-- [ ] Hoy: consejos, descarte y sugerencias preseleccionadas
-- [ ] Pruebas automáticas y recorrido en teléfono
+- [x] Referencias y notas en detalle del día
+- [x] Perfil: usar referencias con confirmación y Mostrar consejos
+- [x] Estadísticas: Otros nutrientes y proteína semanal
+- [x] Hoy: consejos, descarte y sugerencias preseleccionadas
+- [x] Pruebas automáticas y recorrido en teléfono
